@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 전기세 계산기 (Electricity Calculator)
 
-## Getting Started
+> **Note**
+> 이 프로젝트는 **Google Antigravity**를 사용하여 **바이브 코딩**으로 제작되었습니다.
 
-First, run the development server:
+
+4개 호수의 전기세를 정확하고 공정하게 계산하여 분배하는 Next.js 기반 웹 애플리케이션입니다.
+
+## 👋 소개
+
+이 프로젝트는 다가구 주택이나 공유 오피스 등에서 4개의 독립된 공간(호수)이 하나의 메인 계량기를 공유할 때, 각 호수의 사용량에 비례하여 전기 요금을 공정하게 나누기 위해 제작되었습니다.
+
+단순 비율 계산뿐만 아니라 실제 고지서상의 총 사용량과 각 호수 사용량 합계의 오차(공동 전기 사용 등)를 보정하여 정확한 청구 금액을 산출합니다.
+
+## ✨ 주요 기능
+
+- **정확한 요금 분배**: 총 청구 비용을 각 호수의 사용량 비율에 따라 계산합니다.
+- **오차 보정 로직**: `(고지서 총 사용량) - (각 호수 사용량 합계)`의 차이를 계산하여 4개 호수에 균등하게 분배(가감)합니다.
+- **TV 수신료 처리**: 4호에 TV 수신료(2,500원)를 자동으로 합산합니다.
+- **데이터 관리**:
+  - **자동 저장**: 입력한 데이터는 브라우저 로컬스토리지에 실시간으로 저장됩니다.
+  - **월 이관**: "다음 달로 이동" 버튼을 통해 이번 달 지침을 저번 달로 손쉽게 넘기고 초기화할 수 있습니다.
+- **프리미엄 UX/UI**:
+  - 모던한 다크 테마 및 글래스모피즘 디자인
+  - 실시간 사용량 시각화 (프로그래스 바)
+  - 모바일/데스크톱 반응형 지원
+
+## 🛠️ 기술 스택
+
+- **Framework**: [Next.js 16](https://nextjs.org/) (App Router)
+- **Language**: [TypeScript](https://www.typescriptlang.org/)
+- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/)
+- **Components**: [shadcn/ui](https://ui.shadcn.com/)
+- **Package Manager**: Yarn
+
+## 🚀 시작하기
+
+### 설치
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# 저장소 클론
+git clone https://github.com/yourusername/electricity-calculator.git
+
+# 이동
+cd electricity-calculator
+
+# 의존성 설치
+yarn install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 실행
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+# 개발 서버 실행
+yarn dev
+```
+브라우저에서 [http://localhost:3000](http://localhost:3000)으로 접속하여 확인합니다.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 📝 사용 방법
 
-## Learn More
+1. **저번달/이번달 지침 입력**: 각 호수 계량기의 저번달과 이번달 지침을 입력하면 사용량이 자동 계산됩니다.
+2. **청구서 정보 입력**: 고지서에 적힌 **총 청구 비용**과 **총 전기 사용량**을 입력합니다.
+3. **계산하기**: 버튼을 누르면 각 호수가 납부해야 할 최종 금액이 계산됩니다.
+4. **저장/이동**: "저장" 버튼으로 데이터를 보존하거나, 월말에 "다음 달로 이동"을 눌러 다음 달 정산을 준비합니다.
 
-To learn more about Next.js, take a look at the following resources:
+## 📦 배포하기 (Vercel)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+이 프로젝트는 [Vercel](https://vercel.com/)에 최적화되어 있습니다.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. GitHub에 코드를 푸시합니다.
+2. Vercel 대시보드에서 'Add New Project'를 클릭하고 저장소를 가져옵니다.
+3. 별다른 설정 없이 `Deploy`를 클릭하면 배포가 완료됩니다.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
