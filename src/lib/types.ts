@@ -7,10 +7,18 @@ export interface UsageData {
   unit4: number;
 }
 
+export interface TvFeeConfig {
+  unit1: boolean;
+  unit2: boolean;
+  unit3: boolean;
+  unit4: boolean;
+}
+
 export interface MonthlyData {
   previousMonth: UsageData;
   currentMonth: UsageData;
   totalCost: number;
+  tvFeeConfig?: TvFeeConfig;
 }
 
 export interface CalculationResult {
@@ -24,4 +32,6 @@ export interface CalculationResult {
   unit4Usage: number;
   totalUsage: number;
   adjustmentPerUnit: number;
+  // 각 호수의 TV 수신료 포함 여부를 결과에도 포함 (UI 표시용)
+  tvFeeIncluded: TvFeeConfig;
 }

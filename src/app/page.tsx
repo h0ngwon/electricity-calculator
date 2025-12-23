@@ -2,11 +2,13 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { calculateElectricityCost } from '@/lib/calculator';
 import { loadFromLocalStorage, saveToLocalStorage } from '@/lib/storage';
-import { CalculationResult, UsageData } from '@/lib/types';
+import { CalculationResult, TvFeeConfig, UsageData } from '@/lib/types';
+import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Slide, ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -40,6 +42,14 @@ export default function ElectricityCalculator() {
     unit3: 0,
     unit4: 0,
   });
+  
+  // TV 수신료 포함 여부
+  const [tvFeeConfig, setTvFeeConfig] = useState<TvFeeConfig>({
+    unit1: false,
+    unit2: false,
+    unit3: false,
+    unit4: true, // 기본값: 4호만 포함
+  });
 
   // 총 청구 비용
   const [totalCost, setTotalCost] = useState<InputValue>(0);
@@ -66,9 +76,18 @@ export default function ElectricityCalculator() {
       setTotalCost(savedData.totalCost);
       // 저장된 데이터 구조에 billTotalUsage가 없다면 0으로 초기화
       // @ts-ignore
-      setBillTotalUsage(savedData.billTotalUsage || 0); 
+      setBillTotalUsage(savedData.billTotalUsage || 0);
+      
+      if (savedData.tvFeeConfig) {
+        setTvFeeConfig(savedData.tvFeeConfig);
+      }
     }
   }, [mounted]);
+
+  // TV 수신료 토글 핸들러
+  const handleToggleTvFee = (unit: keyof TvFeeConfig) => {
+    setTvFeeConfig(prev => ({ ...prev, [unit]: !prev[unit] }));
+  };
 
   // 저번달 입력값 변경 핸들러
   const handlePreviousMonthChange = (unit: keyof UsageData, value: string) => {
@@ -92,7 +111,7 @@ export default function ElectricityCalculator() {
       unit4: Number(currentMonth.unit4) - Number(previousMonth.unit4),
     };
 
-    const calculationResult = calculateElectricityCost(usageData, Number(billTotalUsage), Number(totalCost));
+    const calculationResult = calculateElectricityCost(usageData, Number(billTotalUsage), Number(totalCost), tvFeeConfig);
     setResult(calculationResult);
 
     // 로컬스토리지에 저장
@@ -127,6 +146,7 @@ export default function ElectricityCalculator() {
       },
       totalCost: Number(totalCost),
       billTotalUsage: Number(billTotalUsage), // 총 사용량도 저장
+      tvFeeConfig,
     };
     
     saveToLocalStorage(dataToSave as any);
@@ -171,6 +191,7 @@ export default function ElectricityCalculator() {
       currentMonth: { unit1: 0, unit2: 0, unit3: 0, unit4: 0 },
       totalCost: Number(totalCost),
       billTotalUsage: 0,
+      tvFeeConfig, // TV 수신료 설정 유지
     } as any);
 
     toast.warning('다음 달로 이동되었습니다. 이번 달 지침이 저번 달로 이관되었습니다.', {
@@ -195,6 +216,7 @@ export default function ElectricityCalculator() {
     setTotalCost(0);
     setBillTotalUsage(0);
     setResult(null);
+    setTvFeeConfig({ unit1: false, unit2: false, unit3: false, unit4: true }); // 기본값으로 복귀
   };
 
   return (
@@ -226,6 +248,32 @@ export default function ElectricityCalculator() {
         <div className="grid lg:grid-cols-2 gap-8">
           {/* 입력 섹션 */}
           <div className="space-y-6">
+            {/* TV 수신료 설정 */}
+            <Card className="bg-slate-800/50 border-slate-700 backdrop-blur-sm">
+              <CardHeader>
+                <CardTitle className="text-2xl text-slate-100">TV 수신료 설정</CardTitle>
+                <CardDescription className="text-slate-400">TV 수신료(2,500원)를 포함할 호수를 선택하세요</CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {(['unit1', 'unit2', 'unit3', 'unit4'] as const).map((unit, idx) => (
+                  <label 
+                    key={unit} 
+                    className="flex items-center space-x-2 bg-slate-700/30 p-3 rounded-lg border border-slate-700 cursor-pointer hover:bg-slate-700/50 transition-colors"
+                  >
+                    <Checkbox 
+                      id={`tv-${unit}`} 
+                      checked={tvFeeConfig[unit]}
+                      onCheckedChange={() => handleToggleTvFee(unit)}
+                      className="border-slate-500 data-[state=checked]:bg-purple-600 data-[state=checked]:border-purple-600"
+                    />
+                    <span className="text-slate-200 text-sm font-medium select-none">
+                      {idx + 1}호
+                    </span>
+                  </label>
+                ))}
+              </CardContent>
+            </Card>
+
             {/* 저번달 사용량 */}
             <Card className="bg-slate-800/50 border-slate-700 backdrop-blur-sm">
               <CardHeader>
@@ -401,11 +449,28 @@ export default function ElectricityCalculator() {
                         <span className="text-slate-100 font-semibold">고지서 총 사용량</span>
                         <span className="text-purple-300 font-bold">{result.totalUsage.toLocaleString()} kWh</span>
                       </div>
-                      {result.totalUsage - (result.unit1Usage + result.unit2Usage + result.unit3Usage + result.unit4Usage) !== 0 && (
-                         <div className="text-xs text-pink-400 text-right">
-                           오차: {(result.totalUsage - (result.unit1Usage + result.unit2Usage + result.unit3Usage + result.unit4Usage)).toLocaleString()} kWh
-                         </div>
-                      )}
+                      {(() => {
+                        const diff = result.totalUsage - (result.unit1Usage + result.unit2Usage + result.unit3Usage + result.unit4Usage);
+                        if (diff === 0) return null;
+
+                        const isDeficit = diff > 0; // 검침량 부족 (공동 전기 등)
+                        
+                        return (
+                          <div className={`flex items-center justify-end gap-1.5 text-sm ${isDeficit ? 'text-orange-400' : 'text-emerald-400'}`}>
+                            {isDeficit ? (
+                              <>
+                                <AlertTriangle className="w-4 h-4" />
+                                <span>측정량 부족 ({diff.toLocaleString()} kWh)</span>
+                              </>
+                            ) : (
+                              <>
+                                <CheckCircle2 className="w-4 h-4" />
+                                <span>측정량 초과 ({Math.abs(diff).toLocaleString()} kWh)</span>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </CardContent>
                 </Card>
@@ -419,7 +484,7 @@ export default function ElectricityCalculator() {
                   <CardContent className="space-y-4">
                     {(['unit1', 'unit2', 'unit3', 'unit4'] as const).map((unit, idx) => {
                       const cost = result[`${unit}Cost` as keyof Pick<CalculationResult, 'unit1Cost' | 'unit2Cost' | 'unit3Cost' | 'unit4Cost'>];
-                      const isFourthUnit = idx === 3;
+                      const hasTvFee = result.tvFeeIncluded[unit];
                       
                       return (
                         <div key={unit} className="bg-slate-800/50 rounded-lg p-4 border border-slate-700">
@@ -429,7 +494,7 @@ export default function ElectricityCalculator() {
                               ₩{cost.toLocaleString()}
                             </span>
                           </div>
-                          {isFourthUnit && (
+                          {hasTvFee && (
                             <div className="text-xs text-pink-400 flex items-center gap-1">
                               <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                                 <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
